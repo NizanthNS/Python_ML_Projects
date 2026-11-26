@@ -1,0 +1,41 @@
+Category,Parameter,Value
+Hardware,Processor,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel"
+Hardware,CPU Cores,12
+Hardware,RAM (GB),15.6
+Hardware,GPU,NVIDIA GeForce RTX 2050
+Hardware,Compute Device,CUDA
+Software,Operating System,Windows-11-10.0.26300-SP0
+Software,Python,3.13.13
+Software,PyTorch,2.15.0+cu132
+Software,NumPy,2.5.5
+Software,Pandas,3.1.1
+Software,SciPy,1.18.1
+Software,Scikit-learn,1.9.1
+Software,SHAP,0.54.1
+Software,Matplotlib,3.11.2
+Data,Raw Samples,6000
+Data,Samples After Cleaning,6000
+Data,Training Samples,4199
+Data,Validation Samples,901
+Data,Test Samples,900
+Data,Outlier Rule,|Z| < 3.0
+Data,Scaling,Min-Max
+Model,Type,Bayesian Neural Network (Bayes by Backprop)
+Model,Architecture,5-64-32-16-2
+Model,Activation,ReLU
+Model,Output,Predictive Mean and Log-Variance
+Model,Prior,"Normal(0, 1.0^2)"
+Training,Loss,Gaussian NLL + KL Divergence
+Training,KL Weight,1.0
+Training,Optimizer,Adam
+Training,Learning Rate,0.001
+Training,Batch Size,32
+Training,Max Epochs,800
+Training,Early Stopping Patience,100
+Training,Cross Validation Folds,5
+Training,Random Seed,42
+Inference,Monte Carlo Samples,100
+Inference,Confidence Level,0.95
+Inference,SHAP Explainer,KernelExplainer
+Inference,SHAP Background Samples,25
+Inference,SHAP Explained Samples,100
