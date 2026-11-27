@@ -1,0 +1,37 @@
+MY NOTES - MARSHALL STABILITY PROJECT
+
+WHAT I HAVE
+- marshall_stability.py : improved script (outputs split into folders).
+- Notes.txt : technical project notes.
+
+WHAT TO DO NEXT
+1. Run the new script and compare with the first run.
+2. Check outputs/tables/uncertainty_metrics.csv:
+   - PICP_% should now be close to 95 (it was about 99.8).
+   - Calibration_Error should be much lower than 0.20.
+3. Open outputs/figures/Figure_08_Reliability_Calibration.png. The "After Calibration" curve should sit close to the dashed diagonal.
+4. Check cross_validation_results.csv: PICP_Uncalibrated_% vs PICP_% shows the calibration working on every fold.
+5. Look at the SHAP figures (09, 10) and shap_importance.csv to see which inputs matter most.
+
+WHAT I SHOULD REMEMBER
+- kN = kilonewton = 1000 N. Marshall stability is a force, so it is reported in kN.
+- The model reports two kinds of uncertainty:
+    Aleatoric = noise in the data.
+    Epistemic = the model's own uncertainty.
+- Calibration just rescales the predicted std so the 95% interval really covers about 95%. It does not change the predicted values, so R2 and RMSE stay the same.
+- Test R2 was already about 0.996, so accuracy is not the problem. Uncertainty calibration was.
+
+IF RESULTS LOOK WRONG
+- PICP still far from 95: try --kl-weight 0.05 or 0.01.
+- Training stops too early: increase patience in Config.
+- Run too slow: reduce mc_samples, shap_samples, or epochs.
+- Font warning back on plots: it is harmless (matplotlib STIX bold font).
+
+FOR THE PAPER
+- Report test metrics, not cross-validation, as the main result; use CV to show stability.
+- Mention that outliers (|Z| >= 3) were removed before splitting.
+- Mention that calibration was fitted on the validation set.
+- Say that SHAP explains the mean prediction only.
+
+QUICK COMMAND
+python marshall_stability.py --data marshall_stability_dataset.csv --output outputs

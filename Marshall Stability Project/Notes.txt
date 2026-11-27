@@ -1,0 +1,78 @@
+PROJECT NOTES: MARSHALL STABILITY PREDICTION WITH A BAYESIAN NEURAL NETWORK
+
+PURPOSE
+Predict the Marshall stability (kN) of asphalt mixes from mix properties, and report how uncertain each prediction is, not only the predicted value.
+
+DATA AND PREPROCESSING
+- Input: marshall_stability_dataset.csv, target column Marshall_Stability_kN.
+- Cleaning: rows with a missing target are dropped; other missing values are filled with the column median.
+- Outliers: rows are removed if any column has |Z| >= 3. Bitumen_Grade is excluded from this check because it is a discrete category.
+- Split: 70% train, 15% validation, 15% test, fixed seed 42.
+- Scaling: Min-Max scaling for features, standardisation for the target, both fitted on training data only.
+
+MODEL
+- Type: Bayesian neural network trained with Bayes by Backprop.
+- Architecture: inputs -> 64 -> 32 -> 16 -> 2 outputs (predicted mean and log-variance), ReLU activations.
+- Loss: Gaussian negative log-likelihood + KL divergence (weight 0.1, 30-epoch warm-up).
+- Optimiser: Adam with plateau scheduler, gradient clipping, early stopping on validation loss.
+- Inference: 200 Monte Carlo forward passes per prediction.
+
+UNCERTAINTY
+- Aleatoric (data noise): average of the predicted variances across passes.
+- Epistemic (model uncertainty): variance of the predicted means across passes.
+- Calibration: one scale factor fitted on the validation set is applied to the predicted standard deviation. This fixes the earlier problem where the 95% interval covered about 99.8% of the data.
+- Interval: mean +/- z * std, assuming a Gaussian predictive distribution.
+
+EVALUATION
+- Accuracy: MSE, MAE, RMSE, R2, MAPE on train, validation and test sets.
+- Uncertainty quality:
+    PICP: share of true values inside the interval (should be near 95%).
+    MPIW: mean width of the interval.
+    NLL: negative log-likelihood of the true values.
+    Calibration error: gap between observed and nominal coverage across levels.
+- Cross-validation: 5-fold on train + validation data, so the test set is never used for tuning. Each fold is calibrated on its own held-out split.
+- Explainability: SHAP KernelExplainer on the mean prediction (50 background points, up to 300 test samples).
+
+OUTPUT LAYOUT
+- outputs/figures/ : Figures 01 to 14, including the two SHAP plots.
+- outputs/tables/  : metrics, cross-validation, configuration, test predictions and SHAP importance CSV files.
+- outputs/bnn_weights.pt and outputs/bnn_preprocessing.joblib : trained model and preprocessing.
+
+HOW TO RUN
+python marshall_stability.py --data marshall_stability_dataset.csv --output outputs
+Optional flags: --seed, --epochs, --kl-weight.
+Training uses the GPU if available; cross-validation runs in parallel only on the CPU.
+
+RESULTS FROM THE FIRST RUN (BEFORE THE IMPROVEMENTS)
+- Test R2 0.9957, RMSE 0.228 kN, no sign of overfitting.
+- Cross-validation R2 about 0.995 +/- 0.002.
+- Uncertainty was over-estimated: PICP about 99.8%, calibration error about 0.20.
+- Calibration and the lower KL weight are meant to fix this. Re-run and check the new numbers.
+
+LIMITATIONS TO MENTION IN A PAPER
+- The calibration scale is fitted on the same validation set used for early stopping, which gives a small optimistic bias. A separate calibration split would be cleaner.
+- Intervals assume Gaussian errors; check the Q-Q plot.
+- Outliers are removed before the split, so the test set also excludes them. State this when reporting results.
+- SHAP explains the mean prediction only, not the uncertainty.
+- Results depend on the dataset size and its range of mix designs; predictions outside that range are not reliable.
+
+
+BAYESIAN NEURAL NETWORK (BNN) PIPELINE - QUICK SUMMARY NOTE
+===========================================================
+
+1. WHY IT IS FAST
+   - Direct Tensor Slicing: Removed PyTorch DataLoader overhead for in-memory tabular data.
+   - Larger Batch Size: Increased batch size from 32 to 256 (8x fewer updates per epoch).
+   - Parallel Cross-Validation: Runs 5-fold CV concurrently across CPU cores using joblib (with torch.set_num_threads(1) per worker to avoid thread contention).
+   - Faster Convergence: Higher learning rate (3e-3), ReduceLROnPlateau scheduler, and tighter early stopping (patience=40 instead of 100).
+
+2. MODELING & CALIBRATION IMPROVEMENTS
+   - KL Annealing Warm-up: Gradually ramps KL weight from 0 to 0.1 over 30 epochs so the network fits the data before strong prior regularization kicks in.
+   - Multi-Pass Validation: Averages 4 stochastic forward passes for validation loss to avoid noisy early stopping.
+   - Gradient Clipping: Caps gradient norms at 5.0 for stable Adam updates.
+   - Post-Hoc Uncertainty Calibration: Fits a validation std_scale factor under Gaussian NLL so predicted confidence intervals match empirical coverage.
+
+3. REPRODUCIBILITY & OUTPUTS
+   - CLI Support: Configurable --data, --output, --seed, --epochs, and --kl-weight flags.
+   - Saved Artifacts: Exports bnn_weights.pt and bnn_preprocessing.joblib for future inference.
+   - Diagnostics: Generates 14 high-resolution (300 DPI) plots, SHAP feature rankings, runtime timers, and CSV metric tables.

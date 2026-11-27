@@ -1,0 +1,6 @@
+Feature,Mean_Abs_SHAP
+Bitumen_Content_%,2.935106851404312
+Plastic_Content_%,1.2244039383052605
+Bitumen_Grade,0.7627259111195712
+Aggregate_Size_mm,0.21852492279744723
+Plastic_Size_mm,0.18200459889144702
