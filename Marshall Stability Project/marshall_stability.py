@@ -1,33 +1,3 @@
-
-class BayesianLinear(nn.Module):
-    def __init__(self, in_features: int, out_features: int, prior_sigma: float):
-        super().__init__()
-        self.prior_sigma = prior_sigma
-        self.weight_mu = nn.Parameter(torch.empty(out_features, in_features).normal_(0, 0.1))
-        self.weight_rho = nn.Parameter(torch.full((out_features, in_features), -5.0))
-        self.bias_mu = nn.Parameter(torch.zeros(out_features))
-        self.bias_rho = nn.Parameter(torch.full((out_features,), -5.0))
-
-    def forward(self, x: torch.Tensor, sample: bool = True) -> torch.Tensor:
-        if not sample:
-            return F.linear(x, self.weight_mu, self.bias_mu)
-        weight = self.weight_mu + F.softplus(self.weight_rho) * torch.randn_like(self.weight_mu)
-        bias = self.bias_mu + F.softplus(self.bias_rho) * torch.randn_like(self.bias_mu)
-        return F.linear(x, weight, bias)
-
-    def kl_divergence(self) -> torch.Tensor:
-        total = torch.zeros((), device=self.weight_mu.device)
-        for mu, rho in ((self.weight_mu, self.weight_rho), (self.bias_mu, self.bias_rho)):
-            sigma = F.softplus(rho)
-            divergence = (
-                torch.log(self.prior_sigma / sigma)
-                + (sigma**2 + mu**2) / (2 * self.prior_sigma**2)
-                - 0.5
-            )
-            total = total + divergence.sum()
-        return total
-
-
 class BayesianNeuralNetwork(nn.Module):
     def __init__(self, in_features: int, hidden_layers: tuple, prior_sigma: float):
         super().__init__()
